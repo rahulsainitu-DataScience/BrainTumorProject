@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Brain Tumor Detection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0px 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #219150;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .report-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .alert {
+            background: #e74c3c;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .confidence {
+            color: #27ae60;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- PAGE 1 -->
+    <div id="page1">
+        <h2>Brain Tumor Detection</h2>
+        <h3>Enter Patient Details</h3>
+
+        <input type="text" id="name" placeholder="Full Name">
+        <input type="number" id="age" placeholder="Age">
+
+        <select id="gender">
+            <option value="">Select Gender</option>
+            <option>Male</option>
+            <option>Female</option>
+        </select>
+
+        <input type="text" id="doctor" placeholder="Doctor Name">
+        <textarea id="symptoms" placeholder="Symptoms"></textarea>
+
+        <button onclick="goToPage2()">Next</button>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div id="page2" class="hidden">
+        <h2>Patient Details</h2>
+
+        <div id="reviewDetails"></div>
+
+        <h3>Upload MRI Image</h3>
+        <input type="file" id="mriImage">
+
+        <button onclick="generateReport()">Submit</button>
+    </div>
+
+    <!-- PAGE 3 -->
+    <!-- PAGE 3 -->
+<div id="page3" class="hidden">
+    <h2 style="text-align:center;">MRI Brain Analysis Report</h2>
+
+    <div class="report-box">
+        <p><strong>Report ID:</strong> <span id="report_id"></span></p>
+        <p><strong>Date:</strong> <span id="report_date"></span></p>
+    </div>
+
+    <div class="report-box">
+        <p><strong>Patient Name:</strong> <span id="r_name"></span></p>
+        <p><strong>Age:</strong> <span id="r_age"></span></p>
+        <p><strong>Gender:</strong> <span id="r_gender"></span></p>
+        <p><strong>Doctor:</strong> <span id="r_doctor"></span></p>
+        <p><strong>Symptoms:</strong> <span id="r_symptoms"></span></p>
+    </div>
+
+    <div class="report-box">
+        <h3>MRI Scan</h3>
+        <img id="uploadedImage" width="200">
+        <h3>Grad-CAM Heatmap</h3>
+        <img id="heatmapImage" width="200">
+    </div>
+
+    <div class="report-box">
+        <div class="alert" id="finalResult"></div>
+        <p>Confidence Score: <span class="confidence" id="finalConfidence"></span></p>
+    </div>
+
+    <button onclick="downloadPDF()">Download PDF Report</button>
+    <button onclick="location.reload()">New Patient</button>
+</div>
+
+<script>
+    function goToPage2() {
+        document.getElementById("page1").classList.add("hidden");
+        document.getElementById("page2").classList.remove("hidden");
+
+        let name = document.getElementById("name").value;
+        let age = document.getElementById("age").value;
+        let gender = document.getElementById("gender").value;
+        let doctor = document.getElementById("doctor").value;
+        let symptoms = document.getElementById("symptoms").value;
+
+        document.getElementById("reviewDetails").innerHTML =
+            "<p><strong>Name:</strong> " + name + "</p>" +
+            "<p><strong>Age:</strong> " + age + "</p>" +
+            "<p><strong>Gender:</strong> " + gender + "</p>" +
+            "<p><strong>Doctor:</strong> " + doctor + "</p>" +
+            "<p><strong>Symptoms:</strong> " + symptoms + "</p>";
+    }
+
+    async function generateReport() {
+    let fileInput = document.getElementById("mriImage");
+
+    if (fileInput.files.length === 0) {
+        alert("Please upload an MRI image first!");
+        return;
+    }
+
+    let formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    try {
+        let response = await fetch("/predict", {
+            method: "POST",
+            body: formData
+        });
+
+        let data = await response.json();
+
+        // Switch pages
+        document.getElementById("page2").classList.add("hidden");
+        document.getElementById("page3").classList.remove("hidden");
+
+        // Fill patient data
+        document.getElementById("r_name").innerText = document.getElementById("name").value;
+        document.getElementById("r_age").innerText = document.getElementById("age").value;
+        document.getElementById("r_gender").innerText = document.getElementById("gender").value;
+        document.getElementById("r_doctor").innerText = document.getElementById("doctor").value;
+        document.getElementById("r_symptoms").innerText = document.getElementById("symptoms").value;
+
+        // Report metadata
+        document.getElementById("report_id").innerText = "BR-" + Math.floor(Math.random()*100000);
+        document.getElementById("report_date").innerText = new Date().toLocaleDateString();
+
+        // Images
+        document.getElementById("uploadedImage").src = data.image_url;
+        document.getElementById("heatmapImage").src = data.heatmap_url;
+
+        // Result
+        document.getElementById("finalResult").innerText = data.result;
+        document.getElementById("finalConfidence").innerText = data.confidence;
+
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Failed to get prediction from server.");
+    }
+    }
+    function downloadPDF() {
+    window.print();
+
+}
+</script>
+
+</body>
+</html>

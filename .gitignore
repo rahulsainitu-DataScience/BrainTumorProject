@@ -1,0 +1,20 @@
+# Virtual environments
+backend/tf_env/
+backend/tf_legacy/
+
+# Model files
+*.h5
+
+# Uploads and reports
+backend/static/uploads/
+backend/static/reports/
+
+# VS Code settings
+.vscode/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables
+.env
